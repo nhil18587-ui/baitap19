@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Card Flip Game</title>
+  <style>
+    :root {
+      --card-size: 120px;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin-bottom: 10px;
+    }
+
+    .stats {
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      max-width: 500px;
+      margin: auto;
+    }
+
+    @media (min-width: 768px) {
+      .game-board {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .card {
+      perspective: 1000px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: var(--card-size);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+
+    .card.flip .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      backface-visibility: hidden;
+    }
+
+    .card-front {
+      background: #333;
+      color: white;
+    }
+
+    .card-back {
+      background: #fff;
+      transform: rotateY(180deg);
+      border: 2px solid #333;
+    }
+
+    .card:hover .card-front {
+      background: #555;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Memory Card Flip Game</h1>
+</header>
+
+<main>
+  <div class="stats">
+    Lượt click: <span id="moves">0</span>
+  </div>
+
+  <section class="game-board" id="gameBoard"></section>
+
+  <button onclick="resetGame()">Chơi lại</button>
+</main>
+
+<script>
+  const symbols = ['🍎','🍌','🍇','🍓'];
+  let cards = [...symbols, ...symbols];
+  let firstCard = null;
+  let secondCard = null;
+  let lockBoard = false;
+  let moves = 0;
+  let matchedPairs = 0;
+
+  const board = document.getElementById('gameBoard');
+  const movesText = document.getElementById('moves');
+
+  function shuffle(array) {
+    return array.sort(() => Math.random() - 0.5);
+  }
+
+  function createCard(symbol) {
+    const card = document.createElement('div');
+    card.classList.add('card');
+
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front">?</div>
+        <div class="card-back">${symbol}</div>
+      </div>
+    `;
+
+    card.addEventListener('click', () => flipCard(card, symbol));
+    return card;
+  }
+
+  function flipCard(card, symbol) {
+    if (lockBoard || card === firstCard) return;
+
+    card.classList.add('flip');
+    moves++;
+    movesText.textContent = moves;
+
+    if (!firstCard) {
+      firstCard = card;
+      firstSymbol = symbol;
+      return;
+    }
+
+    secondCard = card;
+    checkMatch(symbol);
+  }
+
+  function checkMatch(symbol) {
+    if (symbol === firstSymbol) {
+      matchedPairs++;
+      resetTurn();
+      if (matchedPairs === symbols.length) {
+        setTimeout(() => alert(`🎉 Bạn đã thắng với ${moves} lượt click!`), 300);
+      }
+    } else {
+      lockBoard = true;
+      setTimeout(() => {
+        firstCard.classList.remove('flip');
+        secondCard.classList.remove('flip');
+        resetTurn();
+      }, 800);
+    }
+  }
+
+  function resetTurn() {
+    [firstCard, secondCard] = [null, null];
+    lockBoard = false;
+  }
+
+  function resetGame() {
+    board.innerHTML = '';
+    cards = shuffle(cards);
+    moves = 0;
+    matchedPairs = 0;
+    movesText.textContent = 0;
+    initGame();
+  }
+
+  function initGame() {
+    shuffle(cards).forEach(symbol => {
+      board.appendChild(createCard(symbol));
+    });
+  }
+
+  initGame();
+</script>
+
+</body>
+</html>
